@@ -1,11 +1,214 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="fr">
   <head>
-    <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>aaaaaaa</title>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Screamer — 2s Loading</title>
+    <meta
+      name="description"
+      content="Page avec bouton continuer, chargement 2s puis screamer. Fonctionne sur GitHub Pages."
+    />
+    <style>
+      :root {
+        --bg: #000;
+        --fg: #fff;
+      }
+      * {
+        box-sizing: border-box;
+      }
+      html,
+      body {
+        height: 100%;
+      }
+      body {
+        margin: 0;
+        background: var(--bg);
+        color: var(--fg);
+        font-family: system-ui, -apple-system, Segoe UI, Roboto, Ubuntu,
+          Cantarell, Noto Sans, Arial, sans-serif;
+      }
+
+      .center {
+        position: fixed;
+        inset: 0;
+        display: grid;
+        place-items: center;
+        gap: 1rem;
+      }
+
+      .loader {
+        width: 72px;
+        height: 72px;
+        border-radius: 50%;
+        border: 6px solid rgba(255, 255, 255, 0.2);
+        border-top-color: #fff;
+        animation: spin 1s linear infinite;
+      }
+      @keyframes spin {
+        to {
+          transform: rotate(360deg);
+        }
+      }
+
+      .hidden {
+        display: none !important;
+      }
+
+      .screamer {
+        position: fixed;
+        inset: 0;
+        display: grid;
+        place-items: center;
+        background: #000;
+        overflow: hidden;
+      }
+      .screamer.flash {
+        animation: flash 120ms linear 16;
+      }
+      @keyframes flash {
+        0%,
+        100% {
+          background: #000;
+        }
+        50% {
+          background: #210000;
+        }
+      }
+
+      .face {
+        width: 100vw;
+        height: 100vh;
+        object-fit: contain;
+        image-rendering: auto;
+        filter: contrast(115%) saturate(115%);
+      }
+
+      .shake {
+        animation: shake 0.5s steps(2, end) 6;
+      }
+      @keyframes shake {
+        0% {
+          transform: translate(0, 0) scale(1.02);
+        }
+        25% {
+          transform: translate(10px, -10px) scale(1.06);
+        }
+        50% {
+          transform: translate(-12px, 8px) scale(1.08);
+        }
+        75% {
+          transform: translate(8px, 12px) scale(1.1);
+        }
+        100% {
+          transform: translate(0, 0) scale(1.12);
+        }
+      }
+
+      .start-btn {
+        padding: 14px 24px;
+        background: #fff;
+        color: #000;
+        border: 0;
+        border-radius: 999px;
+        font-weight: 700;
+        cursor: pointer;
+        box-shadow: 0 6px 18px rgba(0, 0, 0, 0.35);
+      }
+
+      .credits {
+        position: fixed;
+        bottom: 8px;
+        right: 12px;
+        color: #aaa;
+        font-size: 12px;
+        opacity: 0.6;
+      }
+    </style>
   </head>
   <body>
-    <h1>Salut bonsoir</h1>
+    <!-- Start screen -->
+    <div id="start" class="center">
+      <button id="startBtn" class="start-btn">Continuer</button>
+    </div>
+
+    <!-- Loading screen (hidden until start) -->
+    <div
+      id="loading"
+      class="center hidden"
+      role="status"
+      aria-live="polite"
+      aria-busy="true"
+    >
+      <div class="loader" aria-hidden="true"></div>
+      <div>Chargement…</div>
+    </div>
+
+    <!-- Screamer screen (hidden by default) -->
+    <div id="screamer" class="screamer hidden" aria-hidden="true">
+      <img id="face" class="face" alt="" src="scream.png" />
+      <p class="credits">Appuyez Échap pour revenir</p>
+    </div>
+
+    <!-- Audio -->
+    <audio id="audio" preload="auto">
+      <source src="scream.mp3" type="audio/mpeg" />
+    </audio>
+
+    <script>
+      const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+
+      async function launchSequence() {
+        const loading = document.getElementById("loading");
+        const screen = document.getElementById("screamer");
+        const face = document.getElementById("face");
+        const audio = document.getElementById("audio");
+
+        const imgReady = new Promise((resolve) => {
+          if (face.complete) return resolve();
+          face.onload = resolve;
+          face.onerror = resolve;
+        });
+
+        loading.classList.remove("hidden");
+
+        await Promise.all([sleep(2000), imgReady]);
+
+        loading.classList.add("hidden");
+        screen.classList.remove("hidden");
+        screen.setAttribute("aria-hidden", "false");
+
+        face.classList.add("shake");
+        screen.classList.add("flash");
+
+        try {
+          await audio.play();
+        } catch (err) {}
+
+        if (navigator.vibrate) {
+          navigator.vibrate([50, 50, 100, 50, 150]);
+        }
+
+        document.addEventListener("keydown", (e) => {
+          if (e.key === "Escape") {
+            audio.pause();
+            audio.currentTime = 0;
+            screen.classList.add("hidden");
+            loading.classList.remove("hidden");
+            setTimeout(() => {
+              location.reload();
+            }, 50);
+          }
+        });
+      }
+
+      window.addEventListener("load", () => {
+        const startBtn = document.getElementById("startBtn");
+        const startScreen = document.getElementById("start");
+        startBtn.addEventListener("click", () => {
+          startScreen.classList.add("hidden");
+          launchSequence();
+        });
+      });
+    </script>
   </body>
 </html>
